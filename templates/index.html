@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BaraSocial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%23c8a97a' width='100' height='100' rx='20'/><text x='50' y='70' font-size='60' text-anchor='middle' fill='%230e0e0e' font-weight='bold'>B</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* reset and css variables */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink: #0e0e0e;
+  --paper: #f5f0e8;
+  --cream: #ede8db;
+  --warm: #c8a97a;
+  --gold: #b8860b;
+  --rust: #c0392b;
+  --sage: #4a7c59;
+  --muted: #7a7060;
+  --border: rgba(14,14,14,0.12);
+  --shadow: 0 2px 20px rgba(14,14,14,0.08);
+  --r: 4px;
+  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* ─── Scrollbar ─────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--cream); }
+::-webkit-scrollbar-thumb { background: var(--warm); border-radius: 3px; }
+
+/* ─── Layout ────────────────────────────────────────── */
+.app { display: grid; grid-template-rows: auto 1fr; min-height: 100vh; }
+
+/* ─── Header ────────────────────────────────────────── */
+header {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  border-bottom: 2px solid var(--gold);
+}
+
+.logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--paper);
+}
+
+.logo span { color: var(--warm); }
+
+.nav-actions { display: flex; align-items: center; gap: 1rem; }
+
+.btn {
+  padding: 0.45rem 1.1rem;
+  border-radius: var(--r);
+  border: 1.5px solid transparent;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--warm);
+  color: var(--ink);
+  border-color: var(--warm);
+}
+.btn-primary:hover { background: var(--gold); border-color: var(--gold); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--paper);
+  border-color: rgba(255,255,255,0.2);
+}
+.btn-ghost:hover { border-color: var(--warm); color: var(--warm); }
+
+.btn-outline {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--border);
+}
+.btn-outline:hover { border-color: var(--ink); }
+
+.btn-danger { background: var(--rust); color: #fff; border-color: var(--rust); }
+.btn-danger:hover { opacity: 0.85; }
+
+.btn-sm { padding: 0.3rem 0.75rem; font-size: 0.8rem; }
+
+/* user avatar and chip */
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--warm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.8rem;
+  overflow: hidden;
+  flex-shrink: 0;
+  color: var(--ink);
+}
+
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ─── Main Layout ───────────────────────────────────── */
+main {
+  display: grid;
+  grid-template-columns: 280px 1fr 280px;
+  gap: 2rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  main { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+}
+
+/* ─── Sidebar ───────────────────────────────────────── */
+.sidebar { position: sticky; top: 84px; height: fit-content; }
+
+.card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+  box-shadow: var(--shadow);
+  margin-bottom: 1rem;
+}
+
+.card-title {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  font-size: 1rem;
+  margin-bottom: 0.75rem;
+  color: var(--ink);
+}
+
+/* ─── Feature Badge ─────────────────────────────────── */
+.feature-badge {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+.feature-badge:last-child { border-bottom: none; }
+
+.badge-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.badge-icon.green { background: #d4edda; color: var(--sage); }
+.badge-icon.blue { background: #dce8fc; color: #2563eb; }
+.badge-icon.orange { background: #fde8d3; color: #c05621; }
+.badge-icon.purple { background: #ede3f8; color: #7c3aed; }
+.badge-icon.red { background: #fde8e8; color: var(--rust); }
+
+.feature-badge strong { display: block; font-weight: 500; color: var(--ink); }
+.feature-badge span { color: var(--muted); font-size: 0.78rem; }
+
+/* ─── Realtime indicator ─────────────────────────────── */
+.realtime-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding: 0.5rem 0;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ccc;
+  transition: background 0.3s;
+}
+.dot.live { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,0.2); animation: pulse 2s infinite; }
+.dot.error { background: var(--rust); }
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(34,197,94,0.2); }
+  50% { box-shadow: 0 0 0 6px rgba(34,197,94,0.05); }
+}
+
+/* ─── Feed ──────────────────────────────────────────── */
+.feed-column { min-width: 0; }
+
+/* ─── Compose Box ───────────────────────────────────── */
+.compose {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow);
+}
+
+.compose-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.compose textarea {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 0.75rem;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem;
+  resize: vertical;
+  min-height: 90px;
+  background: var(--paper);
+  color: var(--ink);
+  transition: var(--transition);
+}
+.compose textarea:focus { outline: none; border-color: var(--warm); }
+
+.compose-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.75rem;
+}
+
+.image-preview {
+  position: relative;
+  margin-top: 0.75rem;
+  display: none;
+}
+.image-preview img { width: 100%; max-height: 200px; object-fit: cover; border-radius: var(--r); }
+.image-preview .remove-img {
+  position: absolute;
+  top: 0.4rem; right: 0.4rem;
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 24px; height: 24px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.char-count { font-size: 0.78rem; color: var(--muted); }
+.char-count.over { color: var(--rust); }
+
+/* ─── Post Card ─────────────────────────────────────── */
+.post-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.post-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem 0.5rem;
+}
+
+.post-author {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.post-author .name {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.post-author .time {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.post-content {
+  padding: 0.5rem 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.post-image {
+  margin-top: 0.5rem;
+}
+.post-image img {
+  width: 100%;
+  max-height: 360px;
+  object-fit: cover;
+  display: block;
+}
+
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.action-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--muted);
+  border-radius: var(--r);
+  transition: var(--transition);
+  font-family: 'DM Sans', sans-serif;
+}
+.action-btn:hover { background: var(--cream); color: var(--ink); }
+.action-btn.upvoted { color: var(--sage); }
+.action-btn.upvoted:hover { background: #d4edda; }
+.action-btn.downvoted { color: var(--rust); }
+.action-btn.downvoted:hover { background: #fde8e8; }
+
+.action-btn svg { width: 16px; height: 16px; }
+
+/* vote score */
+.vote-score {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ─── Comments ──────────────────────────────────────── */
+.comments-section {
+  border-top: 1px solid var(--border);
+  padding: 0.75rem 1.25rem;
+  background: var(--paper);
+  display: none;
+}
+.comments-section.open { display: block; }
+
+.comment {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+  animation: slideIn 0.2s ease;
+}
+.comment .avatar { width: 28px; height: 28px; font-size: 0.7rem; }
+.comment-body {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px 12px 12px 4px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+  flex: 1;
+}
+.comment-body .author { font-weight: 600; font-size: 0.78rem; margin-bottom: 0.15rem; }
+.comment-body .text { color: var(--ink); }
+
+.comment-input-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.comment-input-row input {
+  flex: 1;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 0.45rem 1rem;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.85rem;
+  background: #fff;
+  transition: var(--transition);
+}
+.comment-input-row input:focus { outline: none; border-color: var(--warm); }
+.comment-input-row button {
+  background: var(--ink);
+  color: var(--paper);
+  border: none;
+  border-radius: 20px;
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 500;
+  transition: var(--transition);
+}
+.comment-input-row button:hover { background: var(--warm); color: var(--ink); }
+
+/* auth modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(14,14,14,0.7);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+
+.modal {
+  background: #fff;
+  border-radius: 12px;
+  padding: 2rem;
+  width: 100%;
+  max-width: 420px;
+  margin: 1rem;
+  box-shadow: 0 24px 80px rgba(14,14,14,0.25);
+  transform: scale(0.95) translateY(12px);
+  transition: transform 0.25s;
+}
+.modal-overlay.open .modal { transform: scale(1) translateY(0); }
+
+.modal-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.5rem;
+  font-weight: 900;
+  margin-bottom: 0.25rem;
+}
+.modal-subtitle { color: var(--muted); font-size: 0.875rem; margin-bottom: 1.5rem; }
+
+.form-group { margin-bottom: 1rem; }
+.form-group label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 500;
+  margin-bottom: 0.35rem;
+  color: var(--ink);
+}
+.form-group input {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 0.65rem 0.85rem;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem;
+  transition: var(--transition);
+  background: var(--paper);
+}
+.form-group input:focus { outline: none; border-color: var(--warm); background: #fff; }
+
+.form-error {
+  color: var(--rust);
+  font-size: 0.82rem;
+  margin-top: 0.5rem;
+  display: none;
+}
+.form-error.show { display: block; }
+
+.form-footer {
+  text-align: center;
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.form-footer a {
+  color: var(--warm);
+  cursor: pointer;
+  font-weight: 500;
+  text-decoration: none;
+}
+.form-footer a:hover { text-decoration: underline; }
+
+.modal-actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
+.modal-actions .btn { flex: 1; justify-content: center; padding: 0.65rem; }
+
+/* ─── Profile Modal ──────────────────────────────────── */
+.profile-section { text-align: center; margin-bottom: 1.5rem; }
+
+.avatar-upload-wrap {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 0.75rem;
+}
+.avatar-upload-wrap .avatar { width: 80px; height: 80px; font-size: 1.5rem; }
+.avatar-upload-label {
+  position: absolute;
+  bottom: 0; right: 0;
+  background: var(--ink);
+  color: #fff;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 0.7rem;
+  transition: var(--transition);
+}
+.avatar-upload-label:hover { background: var(--warm); color: var(--ink); }
+.avatar-upload-label input { display: none; }
+
+/* ─── Toast ──────────────────────────────────────────── */
+.toast-container {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.5rem;
+}
+.toast {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.65rem 1.1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  animation: toastIn 0.3s ease;
+  max-width: 300px;
+  border-left: 3px solid var(--warm);
+}
+.toast.error { border-left-color: var(--rust); }
+.toast.success { border-left-color: var(--sage); }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ─── Empty state ────────────────────────────────────── */
+.empty {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--muted);
+}
+.empty .empty-icon { font-size: 3rem; margin-bottom: 0.75rem; }
+.empty h3 { font-family: 'Playfair Display', serif; color: var(--ink); margin-bottom: 0.35rem; }
+
+/* ─── Spinner ────────────────────────────────────────── */
+.spinner {
+  width: 20px; height: 20px;
+  border: 2px solid rgba(14,14,14,0.1);
+  border-top-color: var(--warm);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-feed { text-align: center; padding: 2rem; }
+
+/* ─── Profile chip (sidebar) ─────────────────────────── */
+.profile-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.profile-card .info { flex: 1; min-width: 0; }
+.profile-card .name { font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-card .email { font-size: 0.78rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ─── Header ──────────────────────────────────── -->
+<header>
+  <div class="logo">BaraSocial<span>.</span></div>
+  <div class="nav-actions" id="nav-actions">
+    <button class="btn btn-ghost" onclick="openAuthModal('login')">Sign in</button>
+    <button class="btn btn-primary" onclick="openAuthModal('signup')">Join</button>
+  </div>
+</header>
+
+<!-- ─── Main ─────────────────────────────────────── -->
+<main>
+
+  <!-- left sidebar -->
+  <aside class="sidebar" id="left-sidebar">
+    <!-- Auth state fills this -->
+    <div id="sidebar-auth-prompt" class="card">
+      <div class="card-title">BaraSocial</div>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:1rem;">Sign in to post, like, and comment in real time.</p>
+      <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="openAuthModal('signup')">Create Account</button>
+    </div>
+
+    <div id="sidebar-user-panel" class="card" style="display:none;">
+      <div class="profile-card">
+        <div class="avatar" id="sidebar-avatar">?</div>
+        <div class="info">
+          <div class="name" id="sidebar-username">—</div>
+          <div class="email" id="sidebar-email">—</div>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" style="width:100%; justify-content:center; margin-top:1rem;" onclick="openProfileModal()">✎ Edit Profile</button>
+    </div>
+  </aside>
+
+  <!-- feed -->
+  <div class="feed-column">
+
+    <!-- Compose -->
+    <div class="compose" id="compose-box" style="display:none;">
+      <div class="compose-header">
+        <div class="avatar" id="compose-avatar">?</div>
+        <span style="color:var(--muted); font-size:0.85rem;">What's on your mind?</span>
+      </div>
+      <textarea id="post-content" placeholder="Share something with the world..." maxlength="2000" oninput="updateCharCount(this)"></textarea>
+      <div class="image-preview" id="image-preview">
+        <img id="preview-img" src="" alt="">
+        <button class="remove-img" onclick="removeImage()">✕</button>
+      </div>
+      <div class="compose-footer">
+        <div class="char-count" id="char-count">0 / 2000</div>
+        <div style="display:flex; gap:0.5rem; align-items:center;">
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+            🖼 Photo
+            <input type="file" id="post-image" accept="image/*" style="display:none;" onchange="previewImage(this)">
+          </label>
+          <button class="btn btn-primary btn-sm" onclick="createPost()" id="post-btn">Post</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feed -->
+    <div id="feed">
+      <div class="loading-feed"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- right sidebar -->
+  <aside class="sidebar">
+    <div class="card">
+      <div class="card-title">⚡ Live Status</div>
+      <div class="realtime-status">
+        <div class="dot" id="realtime-dot"></div>
+        <span id="realtime-label">Connecting…</span>
+      </div>
+      <div id="realtime-events" style="margin-top:0.75rem; font-size:0.78rem; color:var(--muted);"></div>
+    </div>
+
+    <div class="card" id="stats-card">
+      <div class="card-title">📊 Live Stats</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; text-align:center;">
+        <div>
+          <div style="font-family:'Playfair Display',serif; font-size:1.6rem; font-weight:700;" id="stat-posts">—</div>
+          <div style="font-size:0.75rem; color:var(--muted);">Posts</div>
+        </div>
+        <div>
+          <div style="font-family:'Playfair Display',serif; font-size:1.6rem; font-weight:700;" id="stat-likes">—</div>
+          <div style="font-size:0.75rem; color:var(--muted);">Votes</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</main>
+</div>
+
+<!-- ─── Auth Modal ─────────────────────────────── -->
+<div class="modal-overlay" id="auth-modal">
+  <div class="modal">
+    <div id="login-form">
+      <div class="modal-title">Welcome back</div>
+      <div class="modal-subtitle">Sign in to your Pulse account</div>
+      <div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="you@example.com"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="login-password" placeholder="••••••••"></div>
+      <div class="form-error" id="login-error"></div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('auth-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="login()" id="login-btn">Sign In</button>
+      </div>
+      <div class="form-footer">No account? <a onclick="switchAuthForm('signup')">Create one →</a></div>
+    </div>
+    <div id="signup-form" style="display:none;">
+      <div class="modal-title">Join Pulse</div>
+      <div class="modal-subtitle">Create your account in seconds</div>
+      <div class="form-group"><label>Username</label><input type="text" id="signup-username" placeholder="yourname"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="signup-email" placeholder="you@example.com"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="signup-password" placeholder="Min 6 characters"></div>
+      <div class="form-error" id="signup-error"></div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeModal('auth-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="signup()" id="signup-btn">Create Account</button>
+      </div>
+      <div class="form-footer">Have an account? <a onclick="switchAuthForm('login')">Sign in →</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Profile Modal ──────────────────────────── -->
+<div class="modal-overlay" id="profile-modal">
+  <div class="modal">
+    <div class="modal-title">Your Profile</div>
+    <div class="modal-subtitle">Update your profile picture</div>
+    <div class="profile-section">
+      <div class="avatar-upload-wrap">
+        <div class="avatar" id="profile-avatar" style="width:80px;height:80px;font-size:1.5rem;">?</div>
+        <label class="avatar-upload-label">
+          📷
+          <input type="file" id="avatar-input" accept="image/*" onchange="uploadAvatar(this)">
+        </label>
+      </div>
+      <div id="profile-username" style="font-weight:600;"></div>
+      <div id="profile-email" style="color:var(--muted); font-size:0.85rem;"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('profile-modal')">Close</button>
+      <button class="btn btn-danger btn-sm" onclick="logout()">Sign Out</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Toast Container ────────────────────────── -->
+<div class="toast-container" id="toasts"></div>
+
+<script>
+
+// global state
+const API = '';
+let sbClient = null;
+let currentUser = null;
+let accessToken = localStorage.getItem('access_token');
+let realtimeChannel = null;
+
+// init supabase for realtime
+async function initSupabase() {
+  try {
+    const cfg = await fetch('/api/config').then(r => r.json());
+    sbClient = window.supabase.createClient(cfg.supabase_url, cfg.supabase_anon_key);
+    setupRealtime();
+  } catch (e) {
+    console.error('Supabase init failed:', e);
+    setRealtimeStatus('error', 'Connection failed');
+  }
+}
+
+// auth functions
+async function checkAuth() {
+  if (!accessToken) return updateAuthUI(null);
+  try {
+    const data = await apiGet('/api/auth/user');
+    currentUser = data.user;
+    updateAuthUI(currentUser);
+  } catch {
+    accessToken = null;
+    localStorage.removeItem('access_token');
+    updateAuthUI(null);
+  }
+}
+
+async function login() {
+  const btn = document.getElementById('login-btn');
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  clearError('login-error');
+
+  if (!email || !password) return showError('login-error', 'Please fill all fields');
+  setLoading(btn, true);
+
+  try {
+    const data = await apiPost('/api/auth/login', { email, password });
+    if (data.success) {
+      accessToken = data.access_token;
+      localStorage.setItem('access_token', accessToken);
+      currentUser = data.user;
+      updateAuthUI(currentUser);
+      closeModal('auth-modal');
+      toast('Welcome back, ' + currentUser.username + '!', 'success');
+      loadFeed();
+    } else {
+      showError('login-error', data.message || 'Login failed');
+    }
+  } catch (e) {
+    showError('login-error', e.message || 'Login failed');
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+async function signup() {
+  const btn = document.getElementById('signup-btn');
+  const username = document.getElementById('signup-username').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const password = document.getElementById('signup-password').value;
+  clearError('signup-error');
+
+  if (!username || !email || !password) return showError('signup-error', 'Please fill all fields');
+  if (password.length < 6) return showError('signup-error', 'Password must be at least 6 characters');
+  setLoading(btn, true);
+
+  try {
+    const data = await apiPost('/api/auth/signup', { username, email, password });
+    if (data.success) {
+      closeModal('auth-modal');
+      toast(data.message || 'Account created! Check your email.', 'success');
+    } else {
+      showError('signup-error', data.message || 'Signup failed');
+    }
+  } catch (e) {
+    showError('signup-error', e.message || 'Signup failed');
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+async function logout() {
+  try { await apiPost('/api/auth/logout', {}); } catch {}
+  accessToken = null;
+  currentUser = null;
+  localStorage.removeItem('access_token');
+  updateAuthUI(null);
+  closeModal('profile-modal');
+  toast('Signed out', 'success');
+  loadFeed();
+}
+
+// update ui based on auth state
+function updateAuthUI(user) {
+  const nav = document.getElementById('nav-actions');
+  const compose = document.getElementById('compose-box');
+  const sidebarPrompt = document.getElementById('sidebar-auth-prompt');
+  const sidebarPanel = document.getElementById('sidebar-user-panel');
+
+  if (user) {
+    nav.innerHTML = `
+      <div class="user-chip" onclick="openProfileModal()">
+        ${makeAvatarEl(user, 'nav-user-avatar', 32)}
+        <span style="color:var(--paper); font-size:0.875rem;">${esc(user.username)}</span>
+      </div>
+    `;
+    compose.style.display = 'block';
+    sidebarPrompt.style.display = 'none';
+    sidebarPanel.style.display = 'block';
+
+    document.getElementById('sidebar-username').textContent = user.username;
+    document.getElementById('sidebar-email').textContent = user.email;
+    updateSidebarAvatar(user);
+
+    document.getElementById('profile-username').textContent = user.username;
+    document.getElementById('profile-email').textContent = user.email;
+    updateProfileModal(user);
+  } else {
+    nav.innerHTML = `
+      <button class="btn btn-ghost" onclick="openAuthModal('login')">Sign in</button>
+      <button class="btn btn-primary" onclick="openAuthModal('signup')">Join</button>
+    `;
+    compose.style.display = 'none';
+    sidebarPrompt.style.display = 'block';
+    sidebarPanel.style.display = 'none';
+  }
+}
+
+function makeAvatarEl(user, id = '', size = 36) {
+  if (user && user.avatar_url) {
+    return `<div class="avatar" id="${id}" style="width:${size}px;height:${size}px;"><img src="${user.avatar_url}" alt=""></div>`;
+  }
+  const initials = (user && user.username) ? user.username[0].toUpperCase() : '?';
+  return `<div class="avatar" id="${id}" style="width:${size}px;height:${size}px;">${initials}</div>`;
+}
+
+function updateSidebarAvatar(user) {
+  const el = document.getElementById('sidebar-avatar');
+  if (!el) return;
+  if (user.avatar_url) {
+    el.innerHTML = `<img src="${user.avatar_url}" alt="">`;
+  } else {
+    el.textContent = user.username ? user.username[0].toUpperCase() : '?';
+  }
+
+  const composeAvatar = document.getElementById('compose-avatar');
+  if (composeAvatar) {
+    if (user.avatar_url) composeAvatar.innerHTML = `<img src="${user.avatar_url}" alt="">`;
+    else composeAvatar.textContent = user.username ? user.username[0].toUpperCase() : '?';
+  }
+}
+
+function updateProfileModal(user) {
+  const el = document.getElementById('profile-avatar');
+  if (user.avatar_url) {
+    el.innerHTML = `<img src="${user.avatar_url}" alt="">`;
+  } else {
+    el.textContent = user.username ? user.username[0].toUpperCase() : '?';
+  }
+}
+
+// profile stuff
+async function uploadAvatar(input) {
+  if (!input.files[0] || !currentUser) return;
+  const formData = new FormData();
+  formData.append('file', input.files[0]);
+  try {
+    const res = await fetch('/api/profile/avatar', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + accessToken },
+      body: formData
+    });
+    const data = await res.json();
+    if (data.success) {
+      currentUser.avatar_url = data.avatar_url;
+      updateSidebarAvatar(currentUser);
+      updateProfileModal(currentUser);
+      // Refresh nav
+      updateAuthUI(currentUser);
+      toast('Profile picture updated!', 'success');
+      loadFeed();
+    }
+  } catch (e) {
+    toast('Upload failed: ' + e.message, 'error');
+  }
+}
+
+// posts functions
+async function loadFeed() {
+  document.getElementById('feed').innerHTML = '<div class="loading-feed"><div class="spinner"></div></div>';
+  try {
+    const data = await apiGet('/api/posts');
+    renderFeed(data.posts);
+    loadStats();
+  } catch (e) {
+    document.getElementById('feed').innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div><h3>Failed to load feed</h3><p>${e.message}</p></div>`;
+  }
+}
+
+function renderFeed(posts) {
+  const feed = document.getElementById('feed');
+  if (!posts || posts.length === 0) {
+    feed.innerHTML = '<div class="empty"><div class="empty-icon">🌱</div><h3>No posts yet</h3><p>Be the first to share something!</p></div>';
+    return;
+  }
+  feed.innerHTML = posts.map(renderPost).join('');
+}
+
+function renderPost(p) {
+  const profile = p.profiles || {};
+  const username = profile.username || 'Anonymous';
+  const avatarUrl = profile.avatar_url;
+  const avatarContent = avatarUrl ? `<img src="${avatarUrl}" alt="">` : username[0].toUpperCase();
+  const isOwn = currentUser && p.user_id === currentUser.id;
+  const userVote = p.user_vote || 0;  // 1 (upvoted), -1 (downvoted), 0 (no vote)
+  const score = (p.upvote_count || 0) - (p.downvote_count || 0);
+
+  return `
+<div class="post-card" id="post-${p.id}">
+  <div class="post-header">
+    <div class="post-author">
+      <div class="avatar" style="width:36px;height:36px;">${avatarContent}</div>
+      <div>
+        <div class="name">${esc(username)}</div>
+        <div class="time">${timeAgo(p.created_at)}</div>
+      </div>
+    </div>
+    ${isOwn ? `<button class="btn btn-outline btn-sm" onclick="deletePost('${p.id}')">✕ Delete</button>` : ''}
+  </div>
+  <div class="post-content">${esc(p.content)}</div>
+  ${p.image_url ? `<div class="post-image"><img src="${p.image_url}" alt="Post image" loading="lazy"></div>` : ''}
+  <div class="post-actions">
+    <button class="action-btn ${userVote === 1 ? 'upvoted' : ''}" id="upvote-btn-${p.id}" onclick="vote('${p.id}', 1)">
+      <svg viewBox="0 0 24 24" fill="${userVote === 1 ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+        <path d="M12 19V5M5 12l7-7 7 7"/>
+      </svg>
+      <span id="upvote-count-${p.id}">${p.upvote_count || 0}</span>
+    </button>
+    <div class="vote-score" id="score-${p.id}">${score > 0 ? '+' : ''}${score}</div>
+    <button class="action-btn ${userVote === -1 ? 'downvoted' : ''}" id="downvote-btn-${p.id}" onclick="vote('${p.id}', -1)">
+      <svg viewBox="0 0 24 24" fill="${userVote === -1 ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+        <path d="M12 5v14M19 12l-7 7-7-7"/>
+      </svg>
+      <span id="downvote-count-${p.id}">${p.downvote_count || 0}</span>
+    </button>
+    <button class="action-btn" onclick="toggleComments('${p.id}')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+      <span id="comment-count-${p.id}">${p.comment_count}</span>
+    </button>
+  </div>
+  <div class="comments-section" id="comments-${p.id}">
+    <div id="comments-list-${p.id}"></div>
+    ${currentUser ? `
+    <div class="comment-input-row">
+      <input type="text" placeholder="Write a comment…" id="comment-input-${p.id}" onkeydown="if(event.key==='Enter') addComment('${p.id}')">
+      <button onclick="addComment('${p.id}')">Send</button>
+    </div>` : '<p style="font-size:0.82rem; color:var(--muted);">Sign in to comment</p>'}
+  </div>
+</div>`;
+}
+
+async function createPost() {
+  if (!currentUser) return openAuthModal('login');
+  const content = document.getElementById('post-content').value.trim();
+  const imageFile = document.getElementById('post-image').files[0];
+  if (!content) return toast('Write something first', 'error');
+
+  const btn = document.getElementById('post-btn');
+  setLoading(btn, true);
+
+  try {
+    const formData = new FormData();
+    formData.append('content', content);
+    if (imageFile) formData.append('image', imageFile);
+
+    const res = await fetch('/api/posts', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + accessToken },
+      body: formData
+    });
+    const data = await res.json();
+    if (data.success) {
+      document.getElementById('post-content').value = '';
+      document.getElementById('post-image').value = '';
+      removeImage();
+      updateCharCount(document.getElementById('post-content'));
+      toast('Posted!', 'success');
+      loadFeed();
+    } else {
+      toast(data.detail || 'Post failed', 'error');
+    }
+  } catch (e) {
+    toast('Post failed: ' + e.message, 'error');
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+async function deletePost(postId) {
+  if (!currentUser) return;
+  if (!confirm('Delete this post?')) return;
+  try {
+    await apiFetch('/api/posts/' + postId, 'DELETE');
+    document.getElementById('post-' + postId)?.remove();
+    toast('Post deleted', 'success');
+    loadStats();
+  } catch (e) {
+    toast('Delete failed', 'error');
+  }
+}
+
+// voting on posts
+async function vote(postId, voteType) {
+  if (!currentUser) return openAuthModal('login');
+  
+  // get current vote state
+  const upvoteBtn = document.getElementById('upvote-btn-' + postId);
+  const downvoteBtn = document.getElementById('downvote-btn-' + postId);
+  const currentVote = upvoteBtn?.classList.contains('upvoted') ? 1 
+                    : downvoteBtn?.classList.contains('downvoted') ? -1 
+                    : 0;
+  
+  // If clicking the same button, remove vote; otherwise set new vote
+  const newVote = currentVote === voteType ? 0 : voteType;
+  
+  try {
+    const data = await apiPost('/api/posts/' + postId + '/vote', { vote_type: newVote });
+    
+    // Update UI
+    const upvoteCount = document.getElementById('upvote-count-' + postId);
+    const downvoteCount = document.getElementById('downvote-count-' + postId);
+    const scoreEl = document.getElementById('score-' + postId);
+    
+    if (upvoteCount) upvoteCount.textContent = data.upvote_count;
+    if (downvoteCount) downvoteCount.textContent = data.downvote_count;
+    
+    const score = data.upvote_count - data.downvote_count;
+    if (scoreEl) scoreEl.textContent = (score > 0 ? '+' : '') + score;
+    
+    // Update button states
+    if (upvoteBtn) {
+      upvoteBtn.className = 'action-btn ' + (data.user_vote === 1 ? 'upvoted' : '');
+      const svgPath = upvoteBtn.querySelector('path');
+      if (svgPath) svgPath.setAttribute('fill', data.user_vote === 1 ? 'currentColor' : 'none');
+    }
+    
+    if (downvoteBtn) {
+      downvoteBtn.className = 'action-btn ' + (data.user_vote === -1 ? 'downvoted' : '');
+      const svgPath = downvoteBtn.querySelector('path');
+      if (svgPath) svgPath.setAttribute('fill', data.user_vote === -1 ? 'currentColor' : 'none');
+    }
+    
+    loadStats();
+  } catch (e) {
+    toast('Could not update vote', 'error');
+  }
+}
+
+// comments stuff
+async function toggleComments(postId) {
+  const section = document.getElementById('comments-' + postId);
+  const isOpen = section.classList.contains('open');
+  if (!isOpen) {
+    section.classList.add('open');
+    loadComments(postId);
+  } else {
+    section.classList.remove('open');
+  }
+}
+
+async function loadComments(postId) {
+  const list = document.getElementById('comments-list-' + postId);
+  if (!list) return;
+  list.innerHTML = '<div class="spinner" style="margin:0.5rem auto;"></div>';
+  try {
+    const data = await apiGet('/api/posts/' + postId + '/comments');
+    if (data.comments.length === 0) {
+      list.innerHTML = '<p style="font-size:0.82rem; color:var(--muted); margin-bottom:0.5rem;">No comments yet. Be first!</p>';
+    } else {
+      list.innerHTML = data.comments.map(renderComment).join('');
+    }
+  } catch (e) {
+    list.innerHTML = '<p style="color:var(--rust); font-size:0.82rem;">Failed to load comments</p>';
+  }
+}
+
+function renderComment(c) {
+  const profile = c.profiles || {};
+  const username = profile.username || 'Anonymous';
+  const avatarContent = profile.avatar_url ? `<img src="${profile.avatar_url}" alt="">` : username[0].toUpperCase();
+  const isOwn = currentUser && c.user_id === currentUser.id;
+  const deleteBtn = isOwn ? `<button onclick="deleteComment('${c.id}', '${c.post_id}')" style="background:none;border:none;color:var(--rust);cursor:pointer;font-size:0.7rem;padding:0.2rem 0.3rem;margin-left:0.5rem;" title="Delete comment">✕</button>` : '';
+  return `
+<div class="comment" id="comment-${c.id}">
+  <div class="avatar" style="width:28px;height:28px;font-size:0.7rem;">${avatarContent}</div>
+  <div class="comment-body">
+    <div class="author">${esc(username)}${deleteBtn}</div>
+    <div class="text">${esc(c.content)}</div>
+  </div>
+</div>`;
+}
+
+async function addComment(postId) {
+  if (!currentUser) return openAuthModal('login');
+  const input = document.getElementById('comment-input-' + postId);
+  const content = input?.value.trim();
+  if (!content) return;
+
+  try {
+    const data = await apiPost('/api/posts/' + postId + '/comments', { content });
+    if (data.success) {
+      input.value = '';
+      const list = document.getElementById('comments-list-' + postId);
+      if (list) {
+        if (list.innerHTML.includes('No comments')) list.innerHTML = '';
+        list.innerHTML += renderComment(data.comment);
+      }
+      const countEl = document.getElementById('comment-count-' + postId);
+      if (countEl) countEl.textContent = parseInt(countEl.textContent || '0') + 1;
+    }
+  } catch (e) {
+    toast('Comment failed', 'error');
+  }
+}
+
+async function deleteComment(commentId, postId) {
+  if (!currentUser) return;
+  if (!confirm('Delete this comment?')) return;
+  try {
+    await apiFetch('/api/comments/' + commentId, 'DELETE');
+    document.getElementById('comment-' + commentId)?.remove();
+    toast('Comment deleted', 'success');
+    // Update comment count
+    const countEl = document.getElementById('comment-count-' + postId);
+    if (countEl) {
+      const currentCount = parseInt(countEl.textContent || '0');
+      if (currentCount > 0) countEl.textContent = currentCount - 1;
+    }
+  } catch (e) {
+    toast('Delete failed', 'error');
+  }
+}
+
+// stats for sidebar
+async function loadStats() {
+  try {
+    const data = await apiGet('/api/posts?limit=100');
+    document.getElementById('stat-posts').textContent = data.posts.length;
+    const totalVotes = data.posts.reduce((s, p) => s + (p.upvote_count || 0) + (p.downvote_count || 0), 0);
+    document.getElementById('stat-likes').textContent = totalVotes;
+  } catch {}
+}
+
+// realtime with supabase
+function setupRealtime() {
+  if (!sbClient) return;
+
+  const channel = sbClient.channel('feed-changes')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, (payload) => {
+      addRealtimeEvent('📝 New post!');
+      loadFeed();
+    })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'votes' }, (payload) => {
+      addRealtimeEvent('🗳️ New vote');
+      loadFeed();
+      loadStats();
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'votes' }, (payload) => {
+      addRealtimeEvent('🔄 Vote changed');
+      loadFeed();
+      loadStats();
+    })
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'votes' }, (payload) => {
+      addRealtimeEvent('❌ Vote removed');
+      loadFeed();
+      loadStats();
+    })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comments' }, (payload) => {
+      addRealtimeEvent('💬 New comment');
+      const postId = payload.new?.post_id;
+      if (postId) {
+        const countEl = document.getElementById('comment-count-' + postId);
+        if (countEl) countEl.textContent = parseInt(countEl.textContent || '0') + 1;
+        // If section is open, reload comments
+        const section = document.getElementById('comments-' + postId);
+        if (section && section.classList.contains('open')) loadComments(postId);
+      }
+    })
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'posts' }, () => {
+      addRealtimeEvent('🗑 Post deleted');
+      loadFeed();
+    })
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        setRealtimeStatus('live', 'Live — receiving updates');
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        setRealtimeStatus('error', 'Connection lost');
+      }
+    });
+
+  realtimeChannel = channel;
+}
+
+function setRealtimeStatus(type, label) {
+  const dot = document.getElementById('realtime-dot');
+  const lbl = document.getElementById('realtime-label');
+  dot.className = 'dot ' + type;
+  lbl.textContent = label;
+}
+
+function addRealtimeEvent(text) {
+  const container = document.getElementById('realtime-events');
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const el = document.createElement('div');
+  el.style.cssText = 'animation:slideIn 0.2s ease; margin-bottom:0.25rem;';
+  el.innerHTML = `<span style="color:var(--warm);">${time}</span> ${text}`;
+  container.insertBefore(el, container.firstChild);
+  // Keep only last 8
+  while (container.children.length > 8) container.removeChild(container.lastChild);
+}
+
+// compose helpers
+function updateCharCount(textarea) {
+  const count = textarea.value.length;
+  const el = document.getElementById('char-count');
+  el.textContent = count + ' / 2000';
+  el.className = 'char-count' + (count > 1900 ? ' over' : '');
+}
+
+function previewImage(input) {
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    document.getElementById('preview-img').src = e.target.result;
+    document.getElementById('image-preview').style.display = 'block';
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function removeImage() {
+  document.getElementById('post-image').value = '';
+  document.getElementById('image-preview').style.display = 'none';
+  document.getElementById('preview-img').src = '';
+}
+
+// modal helpers
+function openAuthModal(mode) {
+  document.getElementById('auth-modal').classList.add('open');
+  switchAuthForm(mode);
+  // auto-focus first input
+  setTimeout(() => {
+    const formId = mode === 'login' ? 'login-form' : 'signup-form';
+    const firstInput = document.querySelector(`#${formId} input`);
+    if (firstInput) firstInput.focus();
+  }, 100);
+}
+
+function openProfileModal() {
+  if (currentUser) updateProfileModal(currentUser);
+  document.getElementById('profile-modal').classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function switchAuthForm(mode) {
+  document.getElementById('login-form').style.display = mode === 'login' ? 'block' : 'none';
+  document.getElementById('signup-form').style.display = mode === 'signup' ? 'block' : 'none';
+  // auto-focus when switching
+  setTimeout(() => {
+    const formId = mode === 'login' ? 'login-form' : 'signup-form';
+    const firstInput = document.querySelector(`#${formId} input`);
+    if (firstInput) firstInput.focus();
+  }, 50);
+}
+
+// keyboard navigation for forms
+function setupFormKeyboardNav(formId, submitFn) {
+  const form = document.getElementById(formId);
+  if (!form) return;
+  
+  const inputs = Array.from(form.querySelectorAll('input'));
+  
+  inputs.forEach((input, index) => {
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        
+        // submit if last field, otherwise move to next
+        if (index === inputs.length - 1) {
+          submitFn();
+        } else {
+          // go to next field
+          inputs[index + 1].focus();
+        }
+      }
+    });
+  });
+}
+
+// api helpers
+const headers = () => ({
+  'Content-Type': 'application/json',
+  ...(accessToken ? { 'Authorization': 'Bearer ' + accessToken } : {})
+});
+
+async function apiGet(url) {
+  const res = await fetch(API + url, { headers: headers() });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Request failed');
+  }
+  return res.json();
+}
+
+async function apiPost(url, body) {
+  const res = await fetch(API + url, {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Request failed');
+  }
+  return res.json();
+}
+
+async function apiFetch(url, method) {
+  const res = await fetch(API + url, { method, headers: headers() });
+  if (!res.ok) throw new Error('Request failed');
+  return res.json();
+}
+
+// ui helpers
+function toast(msg, type = '') {
+  const container = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+function clearError(id) {
+  const el = document.getElementById(id);
+  el.textContent = '';
+  el.classList.remove('show');
+}
+
+function setLoading(btn, loading) {
+  btn.disabled = loading;
+  btn._originalText = btn._originalText || btn.textContent;
+  btn.innerHTML = loading ? '<span class="spinner" style="width:14px;height:14px;border-width:2px;"></span>' : btn._originalText;
+}
+
+function esc(text) {
+  if (!text) return '';
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function timeAgo(dateStr) {
+  const diff = Math.floor((Date.now() - new Date(dateStr)) / 1000);
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff/60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff/3600) + 'h ago';
+  return Math.floor(diff/86400) + 'd ago';
+}
+
+// close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// startup
+(async () => {
+  await checkAuth();
+  await loadFeed();
+  await initSupabase();
+  
+  // setup keyboard nav
+  setupFormKeyboardNav('login-form', login);
+  setupFormKeyboardNav('signup-form', signup);
+})();
+
+</script>
+</body>
+</html>
